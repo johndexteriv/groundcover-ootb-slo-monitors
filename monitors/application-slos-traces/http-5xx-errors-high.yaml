@@ -1,0 +1,39 @@
+title: High HTTP 5xx Error Volume
+category: Application SLOs - Traces
+display:
+  header: "{{ workload }} is returning {{ alert_value }} HTTP 5xx errors/min in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    HTTP 5xx error count for this workload is above threshold.
+    Investigate application logs, recent deployments, and dependency health.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: traces
+      name: threshold_input_query
+      expression: |
+        http_status_code:>=500
+        | stats by (workload, namespace, cluster, env) count() error_count
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 10
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 2m0s

@@ -1,0 +1,42 @@
+title: Service Traffic Spike
+category: Application SLOs - Traces
+display:
+  header: "{{ workload }} is receiving {{ alert_value }} requests/5m in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    Request volume for this service has exceeded the spike threshold.
+    Unexpected traffic surges can saturate downstream dependencies and
+    cause cascading failures. Investigate the traffic source and validate
+    that autoscaling is keeping up.
+    Tune the threshold to ~3x your normal peak request rate.
+severity: S3
+measurementType: event
+model:
+  queries:
+    - dataType: traces
+      name: threshold_input_query
+      expression: |
+        kind:server
+        | stats by (workload, namespace, cluster, env) count() request_count
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 50000
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 0s

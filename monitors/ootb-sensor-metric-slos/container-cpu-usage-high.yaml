@@ -1,0 +1,47 @@
+title: Container CPU Usage High
+category: ootb sensor metric slos
+display:
+  header: "Container {{ container }} CPU usage is {{ alert_value }}% (limit) on {{ workload }}"
+  resourceHeaderLabels:
+    - container
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - namespace
+    - workload
+    - container
+  description: >
+    Container is consuming more than 85% of its CPU limit.
+    Consider increasing the CPU limit or optimising the workload.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: avg_over_time
+          pipelines:
+            - function:
+                name: max_by
+                pipelines:
+                  - metric: groundcover_container_cpu_usage_percent
+                args:
+                  - cluster
+                  - namespace
+                  - workload
+                  - container
+          args:
+            - 5m
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 85
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

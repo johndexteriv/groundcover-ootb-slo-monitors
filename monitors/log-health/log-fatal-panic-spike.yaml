@@ -1,0 +1,40 @@
+title: Fatal or Panic Log Detected
+category: Log Health
+display:
+  header: "{{ workload }} emitted a FATAL or panic log in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    A fatal error or panic was detected in application logs. This typically
+    indicates a crash or unrecoverable error state. Immediate investigation
+    is required.
+severity: S1
+measurementType: event
+model:
+  queries:
+    - dataType: logs
+      name: threshold_input_query
+      expression: |
+        level:in(fatal, panic)
+        | stats by (workload, namespace, cluster, env) count() count_total
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 0
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 0s

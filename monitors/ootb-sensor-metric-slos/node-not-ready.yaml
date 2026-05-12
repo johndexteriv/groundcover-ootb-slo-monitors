@@ -1,0 +1,55 @@
+title: Kubernetes Node Not Ready
+category: ootb sensor metric slos
+display:
+  header: "Node {{ node }} is NotReady in cluster {{ cluster }}"
+  resourceHeaderLabels:
+    - node
+  contextHeaderLabels:
+    - cluster
+    - node
+  description: >
+    A Kubernetes node has reported NotReady status.
+    This will prevent new pod scheduling and may disrupt running workloads.
+severity: S1
+measurementType: event
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: avg_over_time
+          pipelines:
+            - function:
+                name: max_by
+                pipelines:
+                  - metric: groundcover_kube_node_status_condition
+                args:
+                  - cluster
+                  - node
+          args:
+            - 5m
+      conditions:
+        - key: condition
+          origin: root
+          type: string
+          filters:
+            - op: match
+              value: Ready
+        - key: status
+          origin: root
+          type: string
+          filters:
+            - op: match
+              value: "false"
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 0
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 2m0s

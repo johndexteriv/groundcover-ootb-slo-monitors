@@ -1,0 +1,40 @@
+title: High Service Error Rate
+category: Application SLOs - Traces
+display:
+  header: "{{ workload }} error rate is {{ alert_value }} errors/min in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    The number of error spans (status=error) for this workload exceeds the
+    threshold. Investigate recent deployments, dependency failures, and
+    application error logs.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: traces
+      name: threshold_input_query
+      expression: |
+        status:error
+        | stats by (workload, namespace, cluster, env) count() error_count
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 10
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 2m0s

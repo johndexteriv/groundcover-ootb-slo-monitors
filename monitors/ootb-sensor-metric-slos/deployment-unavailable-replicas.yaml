@@ -1,0 +1,44 @@
+title: Deployment Has Unavailable Replicas
+category: ootb sensor metric slos
+display:
+  header: "Deployment {{ workload }} has {{ alert_value }} unavailable replica(s) in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - namespace
+    - workload
+  description: >
+    One or more replicas of the Deployment are unavailable.
+    Check recent rollout events, pod status, and resource constraints.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: avg_over_time
+          pipelines:
+            - function:
+                name: max_by
+                pipelines:
+                  - metric: groundcover_kube_deployment_status_replicas_unavailable
+                args:
+                  - cluster
+                  - namespace
+                  - workload
+          args:
+            - 5m
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 0
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

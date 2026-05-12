@@ -1,0 +1,40 @@
+title: Abnormal Service Throughput Drop
+category: Application SLOs - Traces
+display:
+  header: "{{ workload }} throughput dropped significantly in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    The number of incoming spans for this service dropped significantly.
+    This may indicate a deployment failure, upstream routing issue, or
+    a complete service outage.
+severity: S1
+measurementType: event
+model:
+  queries:
+    - dataType: traces
+      name: threshold_input_query
+      expression: |
+        kind:server
+        | stats by (workload, namespace, cluster, env) count() request_count
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: lt
+      values:
+        - 5
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 3m0s

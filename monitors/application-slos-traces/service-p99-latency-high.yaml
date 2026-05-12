@@ -1,0 +1,39 @@
+title: High P99 Latency
+category: Application SLOs - Traces
+display:
+  header: "{{ workload }} P99 latency is {{ alert_value }}ms in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    P99 latency for this service has exceeded 1000ms. Check for slow
+    downstream dependencies, database queries, or resource saturation.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: traces
+      name: threshold_input_query
+      expression: |
+        kind:server
+        | stats by (workload, namespace, cluster, env) quantile(0.99, duration_seconds) p99_latency
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 1
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

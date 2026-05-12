@@ -1,0 +1,49 @@
+title: Container Network Packet Drops and Errors
+category: ootb sensor metric slos
+display:
+  header: "Container {{ container }} has {{ alert_value }} network drops/errors on {{ workload }}"
+  resourceHeaderLabels:
+    - container
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - namespace
+    - workload
+    - container
+  description: >
+    Network packet drops or errors have been detected on this container.
+    This is an early saturation signal — it typically appears before latency
+    and error rates degrade visibly. Investigate NIC limits, connection pool
+    exhaustion, or node-level network congestion.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: increase
+          pipelines:
+            - function:
+                name: sum_by
+                pipelines:
+                  - metric: groundcover_container_network_rx_dropped_total
+                args:
+                  - cluster
+                  - namespace
+                  - workload
+                  - container
+          args:
+            - 5m
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 0
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

@@ -1,0 +1,48 @@
+title: Container Memory Exceeds Request Allocation
+category: ootb sensor metric slos
+display:
+  header: "Container {{ container }} memory is {{ alert_value }}% of request on {{ workload }}"
+  resourceHeaderLabels:
+    - container
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - namespace
+    - workload
+    - container
+  description: >
+    Container memory usage has exceeded 90% of its resource request.
+    This may cause eviction under memory pressure. Adjust requests to reflect
+    actual usage.
+severity: S3
+measurementType: state
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: avg_over_time
+          pipelines:
+            - function:
+                name: max_by
+                pipelines:
+                  - metric: groundcover_container_memory_request_used_percent
+                args:
+                  - cluster
+                  - namespace
+                  - workload
+                  - container
+          args:
+            - 5m
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 90
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

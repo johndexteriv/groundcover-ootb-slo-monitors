@@ -1,0 +1,50 @@
+title: Container I/O Pressure High
+category: ootb sensor metric slos
+display:
+  header: "Container {{ container }} I/O pressure is {{ alert_value }}% on {{ workload }}"
+  resourceHeaderLabels:
+    - container
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - namespace
+    - workload
+    - container
+  description: >
+    All tasks in the container are stalling on I/O more than 20% of the time.
+    This is a direct saturation signal for disk or storage throughput.
+    High I/O pressure causes latency to spike across all workload operations.
+    Investigate storage class performance, PVC throughput limits, or noisy
+    neighbours on shared storage.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: metrics
+      name: threshold_input_query
+      pipeline:
+        function:
+          name: avg_over_time
+          pipelines:
+            - function:
+                name: max_by
+                pipelines:
+                  - metric: groundcover_container_io_pressure_full_avg60
+                args:
+                  - cluster
+                  - namespace
+                  - workload
+                  - container
+          args:
+            - 5m
+  thresholds:
+    - name: threshold_1
+      inputName: threshold_input_query
+      operator: gt
+      values:
+        - 20
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 5m0s

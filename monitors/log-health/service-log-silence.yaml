@@ -1,0 +1,39 @@
+title: Service Log Silence
+category: Log Health
+display:
+  header: "{{ workload }} has stopped emitting logs in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    No logs have been received from this workload in the past 10 minutes.
+    The service may be down, stuck, or log shipping may be broken.
+severity: S2
+measurementType: event
+model:
+  queries:
+    - dataType: logs
+      name: threshold_input_query
+      expression: |
+        *
+        | stats by (workload, namespace, cluster, env) count() log_count
+      instantRollup: 10m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: lt
+      values:
+        - 1
+executionErrorState: OK
+noDataState: Alerting
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 10m0s

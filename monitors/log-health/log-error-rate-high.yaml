@@ -1,0 +1,40 @@
+title: High Error Log Rate
+category: Log Health
+display:
+  header: "{{ workload }} is emitting {{ alert_value }} error logs/min in {{ namespace }}"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    The rate of error, fatal, or critical log lines for this workload exceeds
+    the threshold. This often precedes or accompanies a service degradation.
+    Investigate the most recent error messages.
+severity: S2
+measurementType: state
+model:
+  queries:
+    - dataType: logs
+      name: threshold_input_query
+      expression: |
+        level:in(error, fatal, critical)
+        | stats by (workload, namespace, cluster, env) count() error_count
+      instantRollup: 5m
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - 20
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: 3m0s
