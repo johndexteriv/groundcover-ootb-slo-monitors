@@ -1,0 +1,16 @@
+google_sre_slos = {
+  checkout = {
+    display_name              = "Checkout API"
+    cluster                   = "shopiq-cluster-a"
+    env                       = "prod"
+    namespace                 = "shopiq"
+    workload                  = "checkout-service"
+    window_days               = 30
+    availability_target       = 99.9
+    latency_target            = 99.0
+    latency_threshold_seconds = 1
+    latency_good_sql          = "duration_seconds <= 1"
+    filter_sql                = "kind = 'server'"
+    availability_failure_sql  = "(status = 'error' OR http_status_code >= 500)"
+  }
+}

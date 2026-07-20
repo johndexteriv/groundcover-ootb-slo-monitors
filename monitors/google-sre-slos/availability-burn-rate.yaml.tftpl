@@ -1,0 +1,81 @@
+title: "[SLO] ${name} availability ${alert_kind} burn"
+category: Google SRE SLOs
+display:
+  header: "${name} availability is burning {{ alert_value }}x budget (${short_window} / ${long_window})"
+  resourceHeaderLabels:
+    - workload
+  contextHeaderLabels:
+    - cluster
+    - env
+    - namespace
+    - workload
+  description: >
+    Multi-window, multi-burn-rate alert for the availability SLO. It calculates
+    error-budget burn across ${short_window} and ${long_window}, then alerts only
+    when both windows exceed ${burn_rate}x. This approximates the Google SRE
+    ${alert_kind} alert pattern for consuming roughly ${alert_budget_pct}% of a
+    ${window_days}d error budget.
+severity: ${severity}
+measurementType: state
+model:
+  queries:
+    - name: threshold_input_query
+      expression: |
+        WITH
+          short_window AS (
+            SELECT
+              '${cluster}' AS cluster,
+              '${env}' AS env,
+              '${namespace}' AS namespace,
+              '${workload}' AS workload,
+              countIf(${availability_failure_sql}) / nullIf(count(), 0) AS bad_ratio
+            FROM "groundcover"."traces"
+            WHERE start_timestamp >= now() - interval '${short_window}'
+              AND cluster = '${cluster}'
+              AND namespace = '${namespace}'
+              AND workload = '${workload}'
+              %{ if env != "" }AND env = '${env}'%{ endif }
+              AND (${filter_sql})
+            GROUP BY cluster, env, namespace, workload
+          ),
+          long_window AS (
+            SELECT
+              '${cluster}' AS cluster,
+              '${env}' AS env,
+              '${namespace}' AS namespace,
+              '${workload}' AS workload,
+              countIf(${availability_failure_sql}) / nullIf(count(), 0) AS bad_ratio
+            FROM "groundcover"."traces"
+            WHERE start_timestamp >= now() - interval '${long_window}'
+              AND cluster = '${cluster}'
+              AND namespace = '${namespace}'
+              AND workload = '${workload}'
+              %{ if env != "" }AND env = '${env}'%{ endif }
+              AND (${filter_sql})
+            GROUP BY cluster, env, namespace, workload
+          )
+        SELECT
+          short_window.cluster,
+          short_window.env,
+          short_window.namespace,
+          short_window.workload,
+          round(least(short_window.bad_ratio / ${availability_error_budget}, long_window.bad_ratio / ${availability_error_budget}), 4) AS burn_rate
+        FROM short_window
+        INNER JOIN long_window USING (cluster, env, namespace, workload)
+      datasourceType: clickhouse
+      queryType: instant
+  reducers:
+    - name: reducer_1
+      type: last
+      inputName: threshold_input_query
+  thresholds:
+    - name: threshold_1
+      inputName: reducer_1
+      operator: gt
+      values:
+        - ${burn_rate}
+executionErrorState: OK
+noDataState: OK
+evaluationInterval:
+  interval: 1m0s
+  pendingFor: ${pending_for}
